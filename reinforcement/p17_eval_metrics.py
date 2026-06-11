@@ -94,15 +94,18 @@ plt.show()
 
 # Calculate and store episode lengths
 episode_lengths = []
-actions = []
 for episode in range(1000):
     STEPS = 0
     state = np.random.randint(0, N_STATES)
     DONE = False
     while not DONE:
         action = epsilon_greedy_action(Q_table, state, EPSILON)
-
         next_state = np.random.randint(0, N_STATES)
+        STEPS += 1
+        state = next_state
+        if next_state == 24 or next_state == 12:
+            DONE = True
+    episode_lengths.append(STEPS)
 
 # Calculate and store cumulative rewards and actions
 cumulative_rewards = []
