@@ -20,12 +20,13 @@ data = {
 df = pd.DataFrame(data)
 
 # Define features and target variable
-X = df[['StudyHours', 'PrevExamScore']]
+features = df[['StudyHours', 'PrevExamScore']]
 y = df['Pass']
 
 
-# Add constant to the model
-X = sm.add_constant(X)
+# Add constant to the model (statsmodels only; the sklearn models below fit
+# their own intercept)
+X = sm.add_constant(features)
 
 # Fit the model using Ordinary Least Squares (OLS)
 model = sm.OLS(y, X).fit()
@@ -33,10 +34,16 @@ model = sm.OLS(y, X).fit()
 # Display the model summary
 print(model.summary())
 
-# Remove feature with highest p-value if greater than 0.05
-if model.pvalues['StudyHours'] > 0.05:
-    X_REDUCED = pd.DataFrame(X).drop(columns='StudyHours')
-    model = sm.OLS(y, X_REDUCED).fit()
+# Remove the feature with the highest p-value while it is greater than 0.05.
+# The intercept (const) is not a feature, so it is never removed.
+while True:
+    feature_pvalues = model.pvalues.drop('const')
+    if feature_pvalues.empty or feature_pvalues.max() <= 0.05:
+        break
+    print(f"Removing feature: {feature_pvalues.idxmax()} "
+          f"with p-value: {feature_pvalues.max()}")
+    X = X.drop(columns=feature_pvalues.idxmax())
+    model = sm.OLS(y, X).fit()
 
 # Final model after backward elimination
 print(model.summary())
@@ -77,12 +84,12 @@ def forward_selection(X_data, y_data):
     return selected_features
 
 
-best_features = forward_selection(pd.DataFrame(X), y)
+best_features = forward_selection(features, y)
 print(f"Selected features using Forward Selection: {best_features}")
 
 # Split the data into training and testing sets
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42)
+    features, y, test_size=0.2, random_state=42)
 
 # Initialize the LASSO model with alpha (regularization parameter)
 lasso_model = Lasso(alpha=0.1)
@@ -96,4 +103,4 @@ r2 = r2_score(y_test, y_pred)
 print(f'R-squared score: {r2}')
 
 # Display the coefficients of the features
-print(f'LASSO Coefficients: {lasso_model.coef_}')
+print('LASSO Coefficients:', {name: round(float(coef), 4) for name, coef in zip(features.columns, lasso_model.coef_)})
