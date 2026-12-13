@@ -35,13 +35,15 @@ SIGNIFICANCE_LEVEL = 0.05
 while True:
     # Fit the model
     model = sm.OLS(y, X).fit()
-    # Get the highest p-value in the model
-    max_p_value = model.pvalues.max()
+    # Get the highest p-value among the features. The intercept (const) is
+    # not a feature: dropping it would force the line through the origin.
+    feature_pvalues = model.pvalues.drop('const')
+    max_p_value = feature_pvalues.max()
 
     # Check if the highest p-value is greater than the significance level
     if max_p_value > SIGNIFICANCE_LEVEL:
         # Identify the feature with the highest p-value
-        feature_to_remove = model.pvalues.idxmax()
+        feature_to_remove = feature_pvalues.idxmax()
         print(f"Removing feature: {feature_to_remove} with p-value: {max_p_value}")
 
         # Drop the feature
