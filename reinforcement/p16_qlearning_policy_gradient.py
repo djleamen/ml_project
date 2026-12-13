@@ -78,36 +78,11 @@ def get_action(state):
     return int(action.numpy())
 
 
-# Simulation loop
-states = []
-actions = []
-episode_rewards = []
-rewards_policy_gradients = []
-
-for episode in range(1000):
-    state = np.random.randint(0, N_STATES)  # Start in a random state
-    DONE = False
-    EPISODE_REWARD = 0
-    while not DONE:
-        action = get_action(state)  # Use the provided function
-        next_state = np.random.randint(0, N_STATES)  # Simulated next state
-        reward = rewards[next_state]
-        EPISODE_REWARD += reward
-
-        # Store the state-action-reward trajectory
-        states.append(state)
-        actions.append(action)
-        episode_rewards.append(reward)
-
-        state = next_state
-        if next_state in {24, 12}:
-            DONE = True
-
-    rewards_policy_gradients.append(EPISODE_REWARD)
-
 def compute_cumulative_rewards(rewards, gamma=0.99):
     """Compute cumulative rewards for policy gradient."""
-    cumulative_rewards = np.zeros_like(rewards)
+    # float32: zeros_like on the integer rewards truncated every discounted
+    # return, and TensorFlow cannot multiply float32 log-probs by int64 anyway
+    cumulative_rewards = np.zeros(len(rewards), dtype=np.float32)
     running_add = 0
     for t in reversed(range(len(rewards))):
         running_add = running_add * gamma + rewards[t]
@@ -135,6 +110,36 @@ def update_policy(states, actions, rewards):
     if grads is not None:
         optimizer.apply_gradients(zip(grads, model.trainable_variables))
 
+
+# Simulation loop
+rewards_policy_gradients = []
+
+for episode in range(1000):
+    state = np.random.randint(0, N_STATES)  # Start in a random state
+    DONE = False
+    EPISODE_REWARD = 0
+    # This episode's trajectory, used for one policy update at its end
+    states = []
+    actions = []
+    episode_rewards = []
+    while not DONE:
+        action = get_action(state)  # Use the provided function
+        next_state = np.random.randint(0, N_STATES)  # Simulated next state
+        reward = rewards[next_state]
+        EPISODE_REWARD += reward
+
+        # Store the state-action-reward trajectory
+        states.append(state)
+        actions.append(action)
+        episode_rewards.append(reward)
+
+        state = next_state
+        if next_state in {24, 12}:
+            DONE = True
+
+    # REINFORCE: nudge the policy towards actions that led to higher returns
+    update_policy(states, actions, episode_rewards)
+    rewards_policy_gradients.append(EPISODE_REWARD)
 
 # Example code to visualize rewards over episodes
 plt.plot(rewards_q_learning, label='Q-Learning')
