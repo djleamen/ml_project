@@ -69,10 +69,11 @@ discriminator.compile(optimizer='adam', loss='binary_crossentropy', metrics=['ac
 
 # Stack the generator and discriminator
 gan = models.Sequential([generator, discriminator])
-discriminator.trainable = False
 gan.compile(optimizer='adam', loss='binary_crossentropy')
 
-# Training GAN
+# Training GAN. The discriminator is unfrozen for its own steps and frozen while
+# the generator learns: Keras 3 reads this flag on every model that shares the
+# layers, so freezing it once would stop the discriminator from ever learning.
 EPOCHS = 10000
 BATCH_SIZE = 64
 HALF_BATCH = BATCH_SIZE // 2
@@ -85,15 +86,17 @@ for epoch in range(EPOCHS):
 
     # Fake images
     noise = np.random.normal(0, 1, (HALF_BATCH, 100))
-    fake_images = generator.predict(noise)
+    fake_images = np.asarray(generator(noise))  # Much faster than predict() for one batch
     fake_labels = np.zeros((HALF_BATCH, 1))
 
     # Train the discriminator
+    discriminator.trainable = True
     d_loss_real = discriminator.train_on_batch(real_images, real_labels)
     d_loss_fake = discriminator.train_on_batch(fake_images, fake_labels)
 
     # Train the generator (via GAN model)
     noise = np.random.normal(0, 1, (BATCH_SIZE, 100))
+    discriminator.trainable = False
     gan_labels = np.ones((BATCH_SIZE, 1))  # Try to fool the discriminator
     g_loss = gan.train_on_batch(noise, gan_labels)
 

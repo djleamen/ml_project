@@ -2,6 +2,25 @@
 
 This repository contains coursework from **AI and Machine Learning Algorithms and Techniques** and **Advanced AI and Machine Learning Techniques and Capstone** by Microsoft on Coursera. The projects cover fundamental and advanced machine learning concepts across supervised learning, unsupervised learning, reinforcement learning, and deep learning.
 
+## Running
+
+```bash
+pip install -r requirements.txt
+python supervised/p1_linear_regression.py
+```
+
+Every script runs on its own. Close a plot window to continue. Fashion MNIST, MNIST, CIFAR-10 and the diabetes data are downloaded on first use. `az_neural_networks.py` also needs `pip install azureml-core` and your own Azure workspace details.
+
+## Sample Results
+
+Q-learning and policy gradients learning to reach the goal in a 5×5 grid (`p16`). The agent evaluated in `p17` reaches it in about 98% of episodes:
+
+![Reward curves of both methods rising from about -10 to 7 within 200 episodes](docs/grid_world.png)
+
+Digits from the GAN in `p23` after 9,000 steps. On the left, the same network with a frozen discriminator, which Keras 3 causes if `trainable = False` is set only once:
+
+![Noise with the discriminator frozen, recognizable digits when it learns](docs/gan_digits.png)
+
 ## Course Structure
 
 ### Supervised Learning
@@ -34,16 +53,12 @@ This repository contains coursework from **AI and Machine Learning Algorithms an
 ### Deep Learning & Neural Networks
 
 - **az_neural_networks.py** - Azure Machine Learning integration with neural networks
-- **p19_neural_network.py** - Neural network for Fashion MNIST classification
-- **p20_compare_nn_architecture.py** - Comparison of different neural network architectures
+- **p19_neural_network.py** - Fashion MNIST classification with one and two hidden layers
+- **p20_compare_nn_architecture.py** - CNN for CIFAR-10 image classification in PyTorch
 - **p21_pnns_cnns_rnns.py** - Implementation of Feedforward Neural Networks (FNNs), Convolutional Neural Networks (CNNs), and Recurrent Neural Networks (RNNs)
 - **p22_gans_autoencoders.py** - Generative Adversarial Networks (GANs) and Autoencoders
 - **p23_deep_learning_genai.py** - Deep learning for generative AI applications
 - **p24_deep_learning_analysis.py** - Deep learning analysis on the Pima Indians Diabetes dataset
-
-## Dataset
-
-The `data/` directory contains the CIFAR-10 dataset used for image classification tasks in the deep learning modules.
 
 ## Transfer Learning
 

@@ -23,6 +23,28 @@ rewards = np.full((GRID_SIZE * GRID_SIZE,), -1)  # -1 for every state
 rewards[24] = 10  # Goal state
 rewards[12] = -10  # Pitfall state
 
+def step(state, action):
+    """Move one cell up, down, left or right; walls leave the agent in place."""
+    row, col = divmod(state, GRID_SIZE)
+    if action == 0:
+        row = max(row - 1, 0)
+    elif action == 1:
+        row = min(row + 1, GRID_SIZE - 1)
+    elif action == 2:
+        col = max(col - 1, 0)
+    else:
+        col = min(col + 1, GRID_SIZE - 1)
+    return row * GRID_SIZE + col
+
+
+def random_start():
+    """Pick a random starting state that doesn't already end the episode."""
+    while True:
+        state = np.random.randint(0, GRID_SIZE * GRID_SIZE)
+        if state not in (24, 12):
+            return state
+
+
 def epsilon_greedy_action(Q_table, state, epsilon):
     """Epsilon-greedy action selection."""
     if np.random.uniform(0, 1) < epsilon:
@@ -37,17 +59,17 @@ rewards_q_learning = []
 
 for episode in range(1000):
     # Start in a random state
-    state = np.random.randint(0, GRID_SIZE * GRID_SIZE)
+    state = random_start()
     DONE = False
     EPISODE_REWARD = 0
     while not DONE:
         action = epsilon_greedy_action(Q_table, state, EPSILON)
-        next_state = np.random.randint(
-            0, GRID_SIZE * GRID_SIZE)  # Simulated next state
+        next_state = step(state, action)
         reward = rewards[next_state]
         EPISODE_REWARD += reward
 
-        # Update Q-value using Bellman equation
+        # Update Q-value using Bellman equation (the goal and pitfall end the
+        # episode, so their Q-values stay 0)
         Q_table[state, action] = Q_table[state, action] + ALPHA * \
             (reward + GAMMA *
              np.max(Q_table[next_state]) - Q_table[state, action])
@@ -59,6 +81,7 @@ for episode in range(1000):
     rewards_q_learning.append(EPISODE_REWARD)
 
 # Define the policy network
+MAX_STEPS = 100  # Longest policy gradient episode
 N_STATES = GRID_SIZE * GRID_SIZE  # Number of states in the grid
 
 model = keras.Sequential([
@@ -115,7 +138,7 @@ def update_policy(states, actions, rewards):
 rewards_policy_gradients = []
 
 for episode in range(1000):
-    state = np.random.randint(0, N_STATES)  # Start in a random state
+    state = random_start()  # Start in a random state
     DONE = False
     EPISODE_REWARD = 0
     # This episode's trajectory, used for one policy update at its end
@@ -124,7 +147,7 @@ for episode in range(1000):
     episode_rewards = []
     while not DONE:
         action = get_action(state)  # Use the provided function
-        next_state = np.random.randint(0, N_STATES)  # Simulated next state
+        next_state = step(state, action)
         reward = rewards[next_state]
         EPISODE_REWARD += reward
 
@@ -134,7 +157,8 @@ for episode in range(1000):
         episode_rewards.append(reward)
 
         state = next_state
-        if next_state in {24, 12}:
+        # An untrained policy can wander for a very long time, so cap episodes
+        if next_state in {24, 12} or len(states) >= MAX_STEPS:
             DONE = True
 
     # REINFORCE: nudge the policy towards actions that led to higher returns
@@ -142,9 +166,19 @@ for episode in range(1000):
     rewards_policy_gradients.append(EPISODE_REWARD)
 
 # Example code to visualize rewards over episodes
-plt.plot(rewards_q_learning, label='Q-Learning')
-plt.plot(rewards_policy_gradients, label='Policy Gradients')
+def moving_average(data, window=50):
+    """Smooth a noisy reward curve."""
+    return np.convolve(data, np.ones(window) / window, 'valid')
+
+
+print(f"Mean reward over the last 100 episodes: "
+      f"Q-Learning {np.mean(rewards_q_learning[-100:]):.1f}, "
+      f"Policy Gradients {np.mean(rewards_policy_gradients[-100:]):.1f}")
+
+plt.plot(moving_average(rewards_q_learning), label='Q-Learning')
+plt.plot(moving_average(rewards_policy_gradients), label='Policy Gradients')
+plt.title('Learning to Reach the Goal in a 5x5 Grid')
 plt.xlabel('Episodes')
-plt.ylabel('Cumulative Rewards')
+plt.ylabel('Cumulative Reward (50-episode average)')
 plt.legend()
 plt.show()

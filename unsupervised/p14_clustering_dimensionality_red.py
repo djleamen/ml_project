@@ -30,9 +30,12 @@ df_scaled = pd.DataFrame(
     df_scaled, columns=['AnnualIncome', 'SpendingScore', 'Age'])
 print(df_scaled.head())
 
+# The columns to analyse; the cluster labels added below are not features
+features = ['AnnualIncome', 'SpendingScore', 'Age']
+
 # Apply K-Means with k=3
 kmeans = KMeans(n_clusters=3, random_state=42)
-df_scaled['KMeans_Cluster'] = kmeans.fit_predict(df_scaled)
+df_scaled['KMeans_Cluster'] = kmeans.fit_predict(df_scaled[features])
 
 # Display the cluster assignments
 print(df_scaled.head())
@@ -47,7 +50,7 @@ plt.show()
 
 # Apply PCA to reduce dimensions to 2
 pca = PCA(n_components=2)
-df_pca = pca.fit_transform(df_scaled)
+df_pca = pca.fit_transform(df_scaled[features])
 
 # Convert the PCA result back to a DataFrame
 df_pca = pd.DataFrame(df_pca, columns=['PCA1', 'PCA2'])
@@ -56,7 +59,7 @@ print(df_pca.head())
 # Set perplexity to a value smaller than the number of samples
 tsne = TSNE(n_components=2, perplexity=5, random_state=42)
 
-df_tsne = tsne.fit_transform(df_scaled)
+df_tsne = tsne.fit_transform(df_scaled[features])
 
 # Convert the t-SNE result back to a DataFrame
 df_tsne = pd.DataFrame(df_tsne, columns=['t-SNE1', 't-SNE2'])

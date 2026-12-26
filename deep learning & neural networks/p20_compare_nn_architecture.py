@@ -1,25 +1,14 @@
 '''
-Comparison of Neural Network Architectures using CIFAR-10 Dataset
+CNN for CIFAR-10 Image Classification in PyTorch
 From AI and Machine Learning Algorithms and Techniques by Microsoft on Coursera
 '''
 
-import keras
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
 import torchvision
 import torchvision.transforms as transforms
-from keras import layers, models
-
-# Load CIFAR-10 dataset
-(train_images, train_labels), (test_images,
-                               test_labels) = keras.datasets.cifar10.load_data()
-
-# Normalize the images to a range of 0 to 1
-train_images = train_images / 255.0
-test_images = test_images / 255.0
-
 
 # Define a transformation to normalize the data
 transform = transforms.Compose(
@@ -34,18 +23,6 @@ testset = torchvision.datasets.CIFAR10(
 trainloader = torch.utils.data.DataLoader(
     trainset, batch_size=32, shuffle=True)
 testloader = torch.utils.data.DataLoader(testset, batch_size=32, shuffle=False)
-
-
-# Define the CNN model
-model = models.Sequential([
-    layers.Conv2D(32, (3, 3), activation='relu', input_shape=(32, 32, 3)),
-    layers.MaxPooling2D((2, 2)),
-    layers.Conv2D(64, (3, 3), activation='relu'),
-    layers.MaxPooling2D((2, 2)),
-    layers.Flatten(),
-    layers.Dense(64, activation='relu'),
-    layers.Dense(10, activation='softmax')
-])
 
 
 # Define the CNN model
@@ -71,14 +48,7 @@ class SimpleCNN(nn.Module):
         return x
 
 
-# Compile the model
-model.compile(optimizer='adam',
-              loss='sparse_categorical_crossentropy',
-              metrics=['accuracy'])
-
-
-# Make sure to define the model using the PyTorch-defined CNN
-model = SimpleCNN()  # Ensure this is the PyTorch model
+model = SimpleCNN()
 
 # Define the optimizer and loss function
 optimizer = optim.Adam(model.parameters(), lr=0.001)

@@ -11,14 +11,16 @@ from keras.layers import GlobalAveragePooling2D, Dense, Dropout
 from keras.datasets import cifar10
 from keras.utils import to_categorical
 from keras.applications import MobileNetV2
+from keras.applications.mobilenet_v2 import preprocess_input
 import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
 
 # Load the CIFAR-10 dataset
 (x_train, y_train), (x_test, y_test) = cifar10.load_data()
 
-# Normalize the pixel values
-x_train, x_test = x_train / 255.0, x_test / 255.0
+# Scale the pixel values to [-1, 1], the range MobileNetV2 was trained on
+x_train = preprocess_input(x_train.astype('float32'))
+x_test = preprocess_input(x_test.astype('float32'))
 
 # Convert labels to one-hot encoded format
 y_train = to_categorical(y_train, 10)
@@ -83,7 +85,7 @@ val_accuracy = history.history['val_accuracy'][-1]
 print(f"Final Validation Accuracy: {val_accuracy:.2f}")
 
 # Evaluate the model
-test_loss, test_accuracy = model.evaluate(x_test, y_test, verbose='2')
+test_loss, test_accuracy = model.evaluate(x_test, y_test, verbose=2)
 print(f"Test Accuracy: {test_accuracy:.2f}")
 
 # Analyze feature maps from an intermediate layer
@@ -113,7 +115,7 @@ baseline_history = baseline_model.fit(
 
 # Evaluate the baseline model
 baseline_loss, baseline_accuracy = baseline_model.evaluate(
-    x_test, y_test, verbose='2')
+    x_test, y_test, verbose=2)
 print(f"Baseline Model Test Accuracy: {baseline_accuracy:.2f}")
 
 # Summarize comparison
