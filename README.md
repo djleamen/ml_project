@@ -48,6 +48,7 @@ Digits from the GAN in `p23` after 9,000 steps. On the left, the same network wi
 
 - **p16_qlearning_policy_gradient.py** - Q-Learning and policy gradient methods in a grid environment
 - **p17_eval_metrics.py** - Evaluation metrics for reinforcement learning agents
+- **grid_world.py** - The grid and Q-learning agent that `p16` and `p17` share
 - **p18_ml_paradigms.py** - Comparison of supervised, unsupervised, and reinforcement learning paradigms
 
 ### Deep Learning & Neural Networks
