@@ -5,3 +5,6 @@ __pycache__/
 *.csv
 *.json
 data/
+.DS_Store
+.azureml/
+*.pth

@@ -28,23 +28,26 @@ df_scaled = pd.DataFrame(
     df_scaled, columns=['AnnualIncome', 'SpendingScore', 'Age'])
 print(df_scaled.head())
 
+# The columns to analyse; the cluster labels added below are not features
+features = ['AnnualIncome', 'SpendingScore', 'Age']
+
 # Apply K-Means clustering with k=3
 kmeans = KMeans(n_clusters=3, random_state=42)
-df_scaled['KMeans_Cluster'] = kmeans.fit_predict(df_scaled)
+df_scaled['KMeans_Cluster'] = kmeans.fit_predict(df_scaled[features])
 
 # Display the cluster assignments
 print(df_scaled.head())
 
 # Apply DBSCAN with predefined parameters
 dbscan = DBSCAN(eps=0.5, min_samples=2)
-df_scaled['DBSCAN_Cluster'] = dbscan.fit_predict(df_scaled)
+df_scaled['DBSCAN_Cluster'] = dbscan.fit_predict(df_scaled[features])
 
 # Display the cluster assignments and noise (-1)
 print(df_scaled.head())
 
 # Apply PCA to reduce dimensions from 3 to 2
 pca = PCA(n_components=2)
-df_pca = pca.fit_transform(df_scaled)
+df_pca = pca.fit_transform(df_scaled[features])
 
 # Convert the PCA result back to a DataFrame for easy handling
 df_pca = pd.DataFrame(df_pca, columns=['PCA1', 'PCA2'])

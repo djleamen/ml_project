@@ -8,58 +8,13 @@ import numpy as np
 import tensorflow as tf
 import keras
 
-# Define the grid size and actions
-GRID_SIZE = 5
-N_ACTIONS = 4  # Actions: up, down, left, right
+from grid_world import GOAL, N_ACTIONS, N_STATES, PITFALL, random_start, rewards, step, train_q_learning
 
-# Initialize the Q-table with zeros
-Q_table = np.zeros((GRID_SIZE * GRID_SIZE, N_ACTIONS))
-ALPHA = 0.1  # Learning rate
-GAMMA = 0.9  # Discount factor for future rewards
-EPSILON = 0.1  # Exploration rate for epsilon-greedy policy
-
-# Reward matrix for the grid environment
-rewards = np.full((GRID_SIZE * GRID_SIZE,), -1)  # -1 for every state
-rewards[24] = 10  # Goal state
-rewards[12] = -10  # Pitfall state
-
-def epsilon_greedy_action(Q_table, state, epsilon):
-    """Epsilon-greedy action selection."""
-    if np.random.uniform(0, 1) < epsilon:
-        return np.random.randint(0, N_ACTIONS)  # Explore: random action
-    else:
-        # Exploit: action with highest Q-value
-        return np.argmax(Q_table[state])
-
-
-# Track rewards for Q-learning
-rewards_q_learning = []
-
-for episode in range(1000):
-    # Start in a random state
-    state = np.random.randint(0, GRID_SIZE * GRID_SIZE)
-    DONE = False
-    EPISODE_REWARD = 0
-    while not DONE:
-        action = epsilon_greedy_action(Q_table, state, EPSILON)
-        next_state = np.random.randint(
-            0, GRID_SIZE * GRID_SIZE)  # Simulated next state
-        reward = rewards[next_state]
-        EPISODE_REWARD += reward
-
-        # Update Q-value using Bellman equation
-        Q_table[state, action] = Q_table[state, action] + ALPHA * \
-            (reward + GAMMA *
-             np.max(Q_table[next_state]) - Q_table[state, action])
-
-        state = next_state
-        if next_state == 24 or next_state == 12:
-            DONE = True
-
-    rewards_q_learning.append(EPISODE_REWARD)
+# Q-learning agent
+_, rewards_q_learning = train_q_learning()
 
 # Define the policy network
-N_STATES = GRID_SIZE * GRID_SIZE  # Number of states in the grid
+MAX_STEPS = 100  # Longest policy gradient episode
 
 model = keras.Sequential([
     keras.layers.Dense(24, activation='relu', input_shape=(N_STATES,)),
@@ -115,7 +70,7 @@ def update_policy(states, actions, rewards):
 rewards_policy_gradients = []
 
 for episode in range(1000):
-    state = np.random.randint(0, N_STATES)  # Start in a random state
+    state = random_start()  # Start in a random state
     DONE = False
     EPISODE_REWARD = 0
     # This episode's trajectory, used for one policy update at its end
@@ -124,7 +79,7 @@ for episode in range(1000):
     episode_rewards = []
     while not DONE:
         action = get_action(state)  # Use the provided function
-        next_state = np.random.randint(0, N_STATES)  # Simulated next state
+        next_state = step(state, action)
         reward = rewards[next_state]
         EPISODE_REWARD += reward
 
@@ -134,7 +89,8 @@ for episode in range(1000):
         episode_rewards.append(reward)
 
         state = next_state
-        if next_state in {24, 12}:
+        # An untrained policy can wander for a very long time, so cap episodes
+        if next_state in {GOAL, PITFALL} or len(states) >= MAX_STEPS:
             DONE = True
 
     # REINFORCE: nudge the policy towards actions that led to higher returns
@@ -142,9 +98,19 @@ for episode in range(1000):
     rewards_policy_gradients.append(EPISODE_REWARD)
 
 # Example code to visualize rewards over episodes
-plt.plot(rewards_q_learning, label='Q-Learning')
-plt.plot(rewards_policy_gradients, label='Policy Gradients')
+def moving_average(data, window=50):
+    """Smooth a noisy reward curve."""
+    return np.convolve(data, np.ones(window) / window, 'valid')
+
+
+print(f"Mean reward over the last 100 episodes: "
+      f"Q-Learning {np.mean(rewards_q_learning[-100:]):.1f}, "
+      f"Policy Gradients {np.mean(rewards_policy_gradients[-100:]):.1f}")
+
+plt.plot(moving_average(rewards_q_learning), label='Q-Learning')
+plt.plot(moving_average(rewards_policy_gradients), label='Policy Gradients')
+plt.title('Learning to Reach the Goal in a 5x5 Grid')
 plt.xlabel('Episodes')
-plt.ylabel('Cumulative Rewards')
+plt.ylabel('Cumulative Reward (50-episode average)')
 plt.legend()
 plt.show()

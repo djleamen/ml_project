@@ -83,9 +83,10 @@ def create_sequences(data, seq_length):
 SEQ_LENGTH = 100
 X_seq, y_seq = create_sequences(X, SEQ_LENGTH)
 
-# Split data into training and testing sets
+# Split data into training and testing sets, in time order: neighbouring windows
+# overlap almost entirely, so shuffling would leak the test data into training
 X_train, X_test, y_train, y_test = train_test_split(
-    X_seq, y_seq, test_size=0.2, random_state=42)
+    X_seq, y_seq, test_size=0.2, shuffle=False)
 
 # Build the RNN model
 model_rnn = models.Sequential([

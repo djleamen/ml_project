@@ -12,15 +12,11 @@ from torchvision import datasets, transforms
 
 
 # Create or retrieve an existing Azure ML workspace
-ws = Workspace.get(name='myworkspace',
-                      subscription_id='your-subscription-id',
-                      resource_group='myresourcegroup',
-                      location='eastus')
-
 ws = Workspace.create(name='myworkspace',
                       subscription_id='your-subscription-id',
                       resource_group='myresourcegroup',
-                      location='eastus')
+                      location='eastus',
+                      exist_ok=True)  # Reuse the workspace if it exists
 
 # Write configuration to the workspace config file
 ws.write_config(path='.azureml')
@@ -76,6 +72,6 @@ for epoch in range(NUM_EPOCHS):
 torch.save(model.state_dict(), 'simple_nn.pth')
 
 # Register the model in Azure
-model = Model.register(workspace=ws, model_path='simple_nn.pth', model_name='simple_nn')
+registered_model = Model.register(workspace=ws, model_path='simple_nn.pth', model_name='simple_nn')
 
 # Deploying as a web service requires more steps such as creating a scoring script and environment.

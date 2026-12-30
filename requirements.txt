@@ -1,0 +1,9 @@
+keras>=3
+matplotlib
+numpy
+pandas
+scikit-learn
+statsmodels
+tensorflow
+torch
+torchvision

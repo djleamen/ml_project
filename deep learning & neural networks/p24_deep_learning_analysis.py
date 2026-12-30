@@ -31,13 +31,14 @@ print(data['Outcome'].value_counts())
 X = data.drop('Outcome', axis=1)
 y = data['Outcome']
 
-# Scale the features
-scaler = MinMaxScaler()
-X_scaled = scaler.fit_transform(X)
-
 # Split the dataset
 X_train, X_test, y_train, y_test = train_test_split(
-    X_scaled, y, test_size=0.2, random_state=42)
+    X, y, test_size=0.2, random_state=42)
+
+# Scale the features, using only the training data to find their ranges
+scaler = MinMaxScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
 
 
 # Build the neural network model
